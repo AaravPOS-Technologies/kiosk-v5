@@ -7,6 +7,7 @@ import 'booking_event.dart';
 import 'booking_state.dart';
 
 class BookingBloc extends Bloc<BookingEvent, BookingState> {
+  final BookingRepository _repository;
   final SelectServicesUseCase _selectServices;
   final ManageGuestsUseCase _manageGuests;
   final UpdateBookingDetailsUseCase _updateBookingDetails;
@@ -16,7 +17,8 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
   BookingBloc({
     required BookingRepository repository,
     DateTime Function()? clock,
-  }) : _selectServices = SelectServicesUseCase(repository),
+  }) : _repository = repository,
+       _selectServices = SelectServicesUseCase(repository),
        _manageGuests = ManageGuestsUseCase(repository),
        _updateBookingDetails = UpdateBookingDetailsUseCase(repository),
        _calculateBookingTotals = CalculateBookingTotalsUseCase(repository),
@@ -94,24 +96,35 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
   }
 
   void _mutate(Emitter<BookingState> emit, void Function() update) {
-    emit(BookingLoading(state.information));
+    // Keep the last committed snapshot available while applying the change.
+    // The repository is synchronous today; keeping the transition in one
+    // handler also makes it safe to replace with async persistence later.
+    final previousInformation = state.information;
+    emit(BookingLoading(previousInformation));
     try {
       update();
-      add(const BookingTotalsRequested());
+      final totals = _calculateBookingTotals();
+      final information = _getBookingInformation(calculatedTotals: totals);
+      emit(BookingSuccess(information));
     } catch (_) {
-      emit(BookingError(state.information, AppStrings.bookingUpdateFailed));
+      _repository.saveBooking(previousInformation.booking);
+      emit(
+        BookingError(previousInformation, AppStrings.bookingUpdateFailed),
+      );
     }
   }
 
   void _publishSuccess(Emitter<BookingState> emit) {
-    final currentInformation = state.information;
-    emit(BookingLoading(currentInformation));
+    final previousInformation = state.information;
+    emit(BookingLoading(previousInformation));
     try {
       final totals = _calculateBookingTotals();
       final information = _getBookingInformation(calculatedTotals: totals);
       emit(BookingSuccess(information));
     } catch (_) {
-      emit(BookingError(currentInformation, AppStrings.bookingUpdateFailed));
+      emit(
+        BookingError(previousInformation, AppStrings.bookingUpdateFailed),
+      );
     }
   }
 }

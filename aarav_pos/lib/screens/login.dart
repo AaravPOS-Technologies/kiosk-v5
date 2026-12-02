@@ -4,7 +4,9 @@ import '../core/app_colors.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../bloc/auth_bloc.dart';
+import '../features/auth/presentation/bloc/auth_bloc.dart';
+import '../features/auth/presentation/bloc/auth_event.dart';
+import '../features/auth/presentation/bloc/auth_state.dart';
 import '../core/app_strings.dart';
 import '../core/app_typography.dart';
 import '../core/responsive.dart';
@@ -122,20 +124,22 @@ class _LoginState extends State<LoginScreen> {
         const SizedBox(height: 16),
         BlocConsumer<AuthBloc, AuthState>(
           listener: (context, state) {
-            if (state.status == AuthStatus.success) {
+            if (state.isAuthenticated) {
               Navigator.pushReplacementNamed(context, '/home');
             }
             if (state.status == AuthStatus.failure) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text(AppStrings.invalidEmail)),
+                SnackBar(
+                  content: Text(state.errorMessage ?? AppStrings.invalidEmail),
+                ),
               );
             }
           },
           builder: (context, state) => PrimaryButton(
-            state.status == AuthStatus.loading
+            state.isSubmitting
                 ? AppStrings.pleaseWait
                 : AppStrings.logIn,
-            onTap: ok && state.status != AuthStatus.loading
+            onTap: ok && !state.isSubmitting
                 ? () => context.read<AuthBloc>().add(
                     LoginSubmitted(email.text, pass.text),
                   )

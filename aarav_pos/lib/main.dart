@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'bloc/auth_bloc.dart';
+import 'features/auth/presentation/bloc/auth_bloc.dart';
+import 'features/auth/data/repositories/demo_auth_repository.dart';
 import 'core/app_strings.dart';
 import 'core/theme.dart';
 import 'features/booking/data/datasources/local_booking_data_source.dart';
@@ -32,7 +33,9 @@ class App extends StatelessWidget {
     );
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (_) => AuthBloc()),
+        BlocProvider(
+          create: (_) => AuthBloc(repository: const DemoAuthRepository()),
+        ),
         BlocProvider(
           create: (_) =>
               BookingBloc(repository: bookingRepository)
