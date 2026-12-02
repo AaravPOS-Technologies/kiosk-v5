@@ -1,6 +1,7 @@
 import 'package:aarav_pos/bloc/auth_bloc.dart';
 import 'package:aarav_pos/core/app_strings.dart';
 import 'package:aarav_pos/core/theme.dart';
+import 'package:aarav_pos/features/auth/data/repositories/demo_auth_repository.dart';
 import 'package:aarav_pos/features/booking/data/datasources/local_booking_data_source.dart';
 import 'package:aarav_pos/features/booking/data/repositories/booking_repository_impl.dart';
 import 'package:aarav_pos/features/booking/presentation/bloc/booking_bloc.dart';
@@ -27,7 +28,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final authBloc = AuthBloc();
+    final authBloc = AuthBloc(repository: const DemoAuthRepository());
     final bookingBloc = BookingBloc(
       repository: BookingRepositoryImpl(LocalBookingDataSourceImpl()),
       clock: () => DateTime(2026, 8, 1),

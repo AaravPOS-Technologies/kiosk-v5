@@ -3,10 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/data/repositories/demo_auth_repository.dart';
+import 'features/auth/domain/repositories/auth_repository.dart';
 import 'core/app_strings.dart';
 import 'core/theme.dart';
 import 'features/booking/data/datasources/local_booking_data_source.dart';
 import 'features/booking/data/repositories/booking_repository_impl.dart';
+import 'features/booking/domain/repositories/booking_repository.dart';
 import 'features/booking/presentation/bloc/booking_bloc.dart';
 import 'features/booking/presentation/bloc/booking_event.dart';
 import 'features/booking/presentation/bloc/booking_state.dart';
@@ -22,20 +24,31 @@ import 'screens/order_overview_screen.dart';
 import 'screens/confirm_booking_screen.dart';
 import 'core/route_arguments.dart';
 
-void main() => runApp(const App());
+void main() {
+  final bookingRepository = BookingRepositoryImpl(LocalBookingDataSourceImpl());
+  runApp(
+    App(
+      authRepository: const DemoAuthRepository(),
+      bookingRepository: bookingRepository,
+    ),
+  );
+}
 
 class App extends StatelessWidget {
-  const App({super.key});
+  final AuthRepository authRepository;
+  final BookingRepository bookingRepository;
+
+  const App({
+    super.key,
+    required this.authRepository,
+    required this.bookingRepository,
+  });
+
   @override
   Widget build(BuildContext context) {
-    final bookingRepository = BookingRepositoryImpl(
-      LocalBookingDataSourceImpl(),
-    );
     return MultiBlocProvider(
       providers: [
-        BlocProvider(
-          create: (_) => AuthBloc(repository: const DemoAuthRepository()),
-        ),
+        BlocProvider(create: (_) => AuthBloc(repository: authRepository)),
         BlocProvider(
           create: (_) =>
               BookingBloc(repository: bookingRepository)
@@ -47,6 +60,16 @@ class App extends StatelessWidget {
         title: AppStrings.appName,
         theme: buildTheme(),
         initialRoute: '/',
+        builder: (context, child) => BlocListener<BookingBloc, BookingState>(
+          listenWhen: (previous, current) => current is BookingError,
+          listener: (context, state) {
+            if (state is BookingError) {
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(state.message)));
+            }
+          },
+          child: child ?? const SizedBox.shrink(),
+        ),
         onGenerateRoute: (s) {
           final Widget w = switch (s.name) {
             '/login' => const LoginScreen(),
@@ -67,19 +90,7 @@ class App extends StatelessWidget {
             '/confirm' => const ConfirmScreen(),
             _ => const SplashScreen(),
           };
-          return MaterialPageRoute(
-            settings: s,
-            builder: (_) => BlocListener<BookingBloc, BookingState>(
-              listenWhen: (previous, current) => current is BookingError,
-              listener: (context, state) {
-                if (state is BookingError) {
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text(state.message)));
-                }
-              },
-              child: w,
-            ),
-          );
+          return MaterialPageRoute(settings: s, builder: (_) => w);
         },
       ),
     );

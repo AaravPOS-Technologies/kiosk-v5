@@ -7,7 +7,6 @@ import 'booking_event.dart';
 import 'booking_state.dart';
 
 class BookingBloc extends Bloc<BookingEvent, BookingState> {
-  final BookingRepository _repository;
   final SelectServicesUseCase _selectServices;
   final ManageGuestsUseCase _manageGuests;
   final UpdateBookingDetailsUseCase _updateBookingDetails;
@@ -17,8 +16,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
   BookingBloc({
     required BookingRepository repository,
     DateTime Function()? clock,
-  }) : _repository = repository,
-       _selectServices = SelectServicesUseCase(repository),
+  }) : _selectServices = SelectServicesUseCase(repository),
        _manageGuests = ManageGuestsUseCase(repository),
        _updateBookingDetails = UpdateBookingDetailsUseCase(repository),
        _calculateBookingTotals = CalculateBookingTotalsUseCase(repository),
@@ -107,10 +105,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
       final information = _getBookingInformation(calculatedTotals: totals);
       emit(BookingSuccess(information));
     } catch (_) {
-      _repository.saveBooking(previousInformation.booking);
-      emit(
-        BookingError(previousInformation, AppStrings.bookingUpdateFailed),
-      );
+      emit(BookingError(previousInformation, AppStrings.bookingUpdateFailed));
     }
   }
 
@@ -122,9 +117,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
       final information = _getBookingInformation(calculatedTotals: totals);
       emit(BookingSuccess(information));
     } catch (_) {
-      emit(
-        BookingError(previousInformation, AppStrings.bookingUpdateFailed),
-      );
+      emit(BookingError(previousInformation, AppStrings.bookingUpdateFailed));
     }
   }
 }
